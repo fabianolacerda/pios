@@ -100,8 +100,11 @@ const fotoDe = (ave) => (ave && ave.foto ? ave.foto.src : 'icones/icone.svg');
 function todasAves() { return [...AVES_BASE, ...avesMinhas.map((a) => ({ ...a, base: false, sons: [] }))]; }
 function acharAve(id) { return todasAves().find((a) => a.id === id); }
 
+// "gravação 2" para as numeradas; o próprio rótulo para as nomeadas ("assobios").
+const nomeGravacao = (g) => (/^\d+$/.test(g.rotulo) ? `gravação ${g.rotulo}` : g.rotulo);
+
 function gravacoes(ave) {
-  const lista = (ave.sons || []).map((s, i) => ({ chave: 'b' + i, src: s.src, rotulo: `${i + 1}`, dur: s.dur, meu: false }));
+  const lista = (ave.sons || []).map((s, i) => ({ chave: 'b' + i, src: s.src, rotulo: s.rotulo || `${i + 1}`, dur: s.dur, meu: false }));
   for (const p of meusPios.filter((p) => p.ave === ave.id)) {
     lista.push({ chave: 'u' + p.id, src: p.url, rotulo: p.nome, dur: null, meu: true, id: p.id });
   }
@@ -195,7 +198,7 @@ function atualizarPlayer() {
   $('#p-nome').textContent = ave ? ave.nome : 'Escolha uma ave';
   const pf = $('#p-foto');
   if (pf.getAttribute('src') !== fotoDe(ave)) pf.setAttribute('src', fotoDe(ave));
-  $('#p-var').textContent = g ? (g.meu ? `★ ${g.rotulo}` : `gravação ${g.rotulo}`) : '';
+  $('#p-var').textContent = g ? (g.meu ? `★ ${g.rotulo}` : nomeGravacao(g)) : '';
 
   const dur = audio.duration;
   const pos = audio.currentTime || 0;
@@ -325,7 +328,7 @@ function metadadosMidia(ave, g) {
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: ave.nome,
-      artist: g.meu ? 'Meu pio' : `Pios · gravação ${g.rotulo}`,
+      artist: g.meu ? 'Meu pio' : `Pios · ${nomeGravacao(g)}`,
       artwork: ave.foto
         ? [{ src: ave.foto.src, sizes: '360x360', type: 'image/jpeg' }]
         : [{ src: 'icones/icone-512.png', sizes: '512x512', type: 'image/png' }],
@@ -527,8 +530,8 @@ function montarCreditos() {
     }
     ave.sons.forEach((s, i) => {
       ul.append(el('li', {},
-        `Gravação ${i + 1}: ${s.autor}${s.local ? `, ${s.local}` : ''} · ${s.licenca} · `,
-        el('a', { href: s.obs, target: '_blank', rel: 'noopener' }, 'iNaturalist'),
+        `Gravação ${s.rotulo || i + 1}: ${s.autor}${s.local ? `, ${s.local}` : ''} · ${s.licenca} · `,
+        el('a', { href: s.obs, target: '_blank', rel: 'noopener' }, s.fonte || 'iNaturalist'),
       ));
     });
     box.append(ul);

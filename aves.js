@@ -133,6 +133,51 @@ self.AVES = [
   ]
  },
  {
+  "id": "jacupemba",
+  "nome": "Jacupemba",
+  "apelidos": "jacu, jacu-pemba",
+  "cientifico": "Penelope superciliaris",
+  "nota": "Chamado de atrair: piados curtos em série e depois assobios longos que sobem no fim.",
+  "foto": {
+   "src": "fotos/jacupemba.jpg",
+   "autor": "Heitor Fagundes Beloch",
+   "licenca": "CC BY-NC 4.0",
+   "url": "https://www.inaturalist.org/photos/32133738"
+  },
+  "sons": [
+   {
+    "src": "sons/jacupemba-1.mp3",
+    "dur": 17.6,
+    "autor": "PCP NETTO (vídeo “Melhor canto de jacu pemba para atrair”)",
+    "licenca": "uso autorizado pelo autor",
+    "obs": "https://www.youtube.com/watch?v=4Ulg-Rq4ukg",
+    "fonte": "YouTube",
+    "local": "",
+    "rotulo": "completo"
+   },
+   {
+    "src": "sons/jacupemba-2.mp3",
+    "dur": 6.2,
+    "autor": "PCP NETTO (vídeo “Melhor canto de jacu pemba para atrair”)",
+    "licenca": "uso autorizado pelo autor",
+    "obs": "https://www.youtube.com/watch?v=4Ulg-Rq4ukg",
+    "fonte": "YouTube",
+    "local": "",
+    "rotulo": "assobios"
+   },
+   {
+    "src": "sons/jacupemba-3.mp3",
+    "dur": 11.3,
+    "autor": "PCP NETTO (vídeo “Melhor canto de jacu pemba para atrair”)",
+    "licenca": "uso autorizado pelo autor",
+    "obs": "https://www.youtube.com/watch?v=4Ulg-Rq4ukg",
+    "fonte": "YouTube",
+    "local": "",
+    "rotulo": "piados"
+   }
+  ]
+ },
+ {
   "id": "macuco",
   "nome": "Macuco",
   "apelidos": "",
@@ -246,6 +291,16 @@ self.AVES = [
    "url": "https://www.inaturalist.org/photos/428604621"
   },
   "sons": [
+   {
+    "src": "sons/jao-pio.mp3",
+    "dur": 2.3,
+    "autor": "PCP NETTO",
+    "licenca": "uso autorizado pelo autor",
+    "obs": "https://www.youtube.com/@pcpnetto",
+    "fonte": "YouTube",
+    "local": "",
+    "rotulo": "pio"
+   },
    {
     "src": "sons/jao-1.mp3",
     "dur": 30.0,

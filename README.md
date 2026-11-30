@@ -1,6 +1,6 @@
 # Pios
 
-App web (PWA) com cantos e chamados de aves do mato: uru, inhambus (lambu), jacu, macuco, codorna, perdiz, jaó, chintã, juriti, asa-branca, saracura e aracuã.
+App web (PWA) com cantos e chamados de aves do mato: uru, inhambus (lambu), jacuaçu, jacupemba, macuco, codorna, perdiz, jaó, chintã, juriti, asa-branca, saracura e aracuã.
 
 - Toque na foto para tocar; escolha entre as gravações de cada ave.
 - Repetir com pausa entre os pios e parar sozinho depois de um tempo.

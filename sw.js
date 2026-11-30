@@ -1,5 +1,5 @@
 /* Service worker do Pios: guarda o app e todos os sons no aparelho para funcionar sem internet. */
-const VERSAO = 'pios-v4';
+const VERSAO = 'pios-v5';
 
 importScripts('aves.js');
 
