@@ -2,7 +2,8 @@
 
 App web (PWA) com cantos e chamados de aves do mato: uru, inhambus (lambu), jacu, macuco, codorna, perdiz, jaó, chintã, juriti, asa-branca, saracura e aracuã.
 
-- Toque na foto para tocar; escolha entre as gravações de cada ave.
+- **♪ pio**: o chamado de cada ave gerado no próprio celular, como um apito (sem ruído do mato), com tom, ritmo e número de notas ajustáveis. As frequências e durações foram medidas nas gravações.
+- Toque na foto para tocar; também dá para escolher as gravações reais de cada ave.
 - Repetir com pausa entre os pios e parar sozinho depois de um tempo.
 - Funciona sem internet depois de aberto uma vez (sons e fotos ficam no aparelho).
 - Dá para adicionar seus próprios pios e outras aves (ficam só no seu aparelho).

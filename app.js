@@ -86,6 +86,7 @@ const estado = {
   parar: prefs.get('parar', 0),
   telaAcesa: prefs.get('telaAcesa', true),
   escolha: prefs.get('escolha', {}),   // aveId -> chave da gravação
+  ajustes: prefs.get('ajustes', {}),   // aveId -> {tom, ritmo, notas} do pio sintético
   atual: null,                         // {ave, chave}
   sessao: 'parado',                    // parado | tocando | intervalo | pausado
   proximoEm: 0,
@@ -100,8 +101,37 @@ const fotoDe = (ave) => (ave && ave.foto ? ave.foto.src : 'icones/icone.svg');
 function todasAves() { return [...AVES_BASE, ...avesMinhas.map((a) => ({ ...a, base: false, sons: [] }))]; }
 function acharAve(id) { return todasAves().find((a) => a.id === id); }
 
+/* ---------- pios sintéticos ---------- */
+const PIOS = self.PIOS || { PRESETS: {}, suportado: false };
+const temPio = (aveId) => PIOS.suportado && !!PIOS.PRESETS[aveId];
+const sint = {};   // aveId -> {url, dur}
+
+async function prepararPio(aveId) {
+  if (!temPio(aveId)) return null;
+  try {
+    const r = await PIOS.renderizar(aveId, estado.ajustes[aveId] || {});
+    if (!r) return null;
+    const antigo = sint[aveId];
+    sint[aveId] = { url: URL.createObjectURL(r.blob), dur: r.dur };
+    // libera o anterior depois que o player já trocou de fonte
+    if (antigo) setTimeout(() => { if (audio.src !== antigo.url) URL.revokeObjectURL(antigo.url); }, 5000);
+    return sint[aveId];
+  } catch (e) {
+    return null;
+  }
+}
+
+async function prepararTodosPios() {
+  for (const a of AVES_BASE) if (temPio(a.id) && !sint[a.id]) await prepararPio(a.id);
+  render();
+}
+
 function gravacoes(ave) {
-  const lista = (ave.sons || []).map((s, i) => ({ chave: 'b' + i, src: s.src, rotulo: `${i + 1}`, dur: s.dur, meu: false }));
+  const lista = [];
+  if (temPio(ave.id)) {
+    lista.push({ chave: 's', src: sint[ave.id]?.url || null, rotulo: 'pio', dur: sint[ave.id]?.dur || null, meu: false, sintetico: true });
+  }
+  (ave.sons || []).forEach((s, i) => lista.push({ chave: 'b' + i, src: s.src, rotulo: `${i + 1}`, dur: s.dur, meu: false }));
   for (const p of meusPios.filter((p) => p.ave === ave.id)) {
     lista.push({ chave: 'u' + p.id, src: p.url, rotulo: p.nome, dur: null, meu: true, id: p.id });
   }
@@ -139,11 +169,12 @@ function cartao(ave) {
   const variantes = el('div', { class: 'variantes', role: 'group', 'aria-label': `Gravações de ${ave.nome}` });
   for (const g of gs) {
     const chip = el('button', {
-      class: 'var' + (g.meu ? ' meu' : ''),
+      class: 'var' + (g.meu ? ' meu' : '') + (g.sintetico ? ' sint' : ''),
       'aria-pressed': String(sel && sel.chave === g.chave),
-      'aria-label': g.meu ? `Meu pio ${g.rotulo}` : `Gravação ${g.rotulo}${g.dur ? `, ${Math.round(g.dur)} segundos` : ''}`,
+      'aria-label': g.sintetico ? 'Pio sintético (chamado)'
+        : g.meu ? `Meu pio ${g.rotulo}` : `Gravação ${g.rotulo}${g.dur ? `, ${Math.round(g.dur)} segundos` : ''}`,
       onclick: () => escolherETocar(ave.id, g.chave),
-    }, g.meu ? `★ ${g.rotulo}` : `${g.rotulo} · ${Math.round(g.dur)}s`);
+    }, rotuloChip(g));
     if (g.meu) {
       chip.append(el('span', {
         class: 'x', role: 'button', 'aria-label': 'Remover este pio', tabindex: '0',
@@ -165,12 +196,75 @@ function cartao(ave) {
   const info = el('div', { class: 'info' },
     el('h2', {}, ave.nome, ave.apelidos ? el('span', { class: 'apelido' }, ` · ${ave.apelidos}`) : null),
     ave.cientifico ? el('p', { class: 'cient' }, ave.cientifico) : null,
-    ave.nota ? el('p', { class: 'nota' }, ave.nota) : null,
+    ave.nota && !(sel && sel.sintetico) ? el('p', { class: 'nota' }, ave.nota) : null,
     variantes,
+    sel && sel.sintetico ? painelAjustes(ave) : null,
     !ave.base ? el('button', { class: 'remover-ave', onclick: () => removerAve(ave.id) }, 'Remover esta ave') : null,
   );
 
   return el('article', { class: 'ave', 'data-id': ave.id }, play, info);
+}
+
+function rotuloChip(g) {
+  if (g.sintetico) return `♪ pio${g.dur ? ` · ${Math.round(g.dur)}s` : ''}`;
+  if (g.meu) return `★ ${g.rotulo}`;
+  return `${g.rotulo} · ${Math.round(g.dur)}s`;
+}
+
+const AJ_PADRAO = { tom: 0, ritmo: 1 };
+const fmtTom = (v) => (v > 0 ? `+${v}` : `${v}`);
+const fmtRitmo = (v) => `${Number(v).toFixed(1).replace('.', ',')}×`;
+const timersAjuste = {};
+
+function painelAjustes(ave) {
+  const p = PIOS.PRESETS[ave.id];
+  const aj = { ...AJ_PADRAO, notas: p.notas.padrao, ...(estado.ajustes[ave.id] || {}) };
+  const linha = (rotulo, chave, attrs, fmt) => {
+    const out = el('output', {}, fmt(aj[chave]));
+    const inp = el('input', {
+      type: 'range', ...attrs, value: String(aj[chave]), 'aria-label': rotulo,
+      oninput: (e) => {
+        const v = Number(e.target.value);
+        out.textContent = fmt(v);
+        estado.ajustes[ave.id] = { ...(estado.ajustes[ave.id] || {}), [chave]: v };
+        prefs.set('ajustes', estado.ajustes);
+        agendarRefazerPio(ave.id);
+      },
+    });
+    return el('label', { class: 'aj-linha' }, el('span', {}, rotulo), inp, out);
+  };
+  return el('div', { class: 'ajustes' },
+    el('p', { class: 'chamado' }, el('strong', {}, 'Chamado: '), p.chamado),
+    linha('Tom', 'tom', { min: '-6', max: '6', step: '1' }, fmtTom),
+    linha('Ritmo', 'ritmo', { min: '0.6', max: '1.6', step: '0.1' }, fmtRitmo),
+    linha('Notas', 'notas', { min: '1', max: String(p.notas.max), step: '1' }, String),
+    el('button', {
+      class: 'aj-padrao',
+      onclick: async () => {
+        delete estado.ajustes[ave.id];
+        prefs.set('ajustes', estado.ajustes);
+        await refazerPio(ave.id);
+        render();
+      },
+    }, 'Voltar ao padrão'),
+  );
+}
+
+function agendarRefazerPio(aveId) {
+  clearTimeout(timersAjuste[aveId]);
+  timersAjuste[aveId] = setTimeout(() => refazerPio(aveId), 150);
+}
+
+async function refazerPio(aveId) {
+  const r = await prepararPio(aveId);
+  if (!r) return;
+  const chip = document.querySelector(`.ave[data-id="${CSS.escape(aveId)}"] .var.sint`);
+  if (chip) chip.textContent = rotuloChip({ sintetico: true, dur: r.dur });
+  // se este pio está tocando, recomeça já com o ajuste novo
+  if (estado.atual && estado.atual.ave === aveId && estado.atual.chave === 's' &&
+      (estado.sessao === 'tocando' || estado.sessao === 'intervalo')) {
+    tocar(aveId, 's', { manterTimer: true });
+  }
 }
 
 function atualizarTocando() {
@@ -195,7 +289,7 @@ function atualizarPlayer() {
   $('#p-nome').textContent = ave ? ave.nome : 'Escolha uma ave';
   const pf = $('#p-foto');
   if (pf.getAttribute('src') !== fotoDe(ave)) pf.setAttribute('src', fotoDe(ave));
-  $('#p-var').textContent = g ? (g.meu ? `★ ${g.rotulo}` : `gravação ${g.rotulo}`) : '';
+  $('#p-var').textContent = g ? (g.sintetico ? 'pio sintético' : g.meu ? `★ ${g.rotulo}` : `gravação ${g.rotulo}`) : '';
 
   const dur = audio.duration;
   const pos = audio.currentTime || 0;
@@ -229,10 +323,16 @@ function alternarAve(aveId) {
 }
 
 // Chamado direto do toque do usuário (sem await antes do play) para o iOS liberar o áudio.
-function tocar(aveId, chave) {
+function tocar(aveId, chave, opcoes = {}) {
   const ave = acharAve(aveId);
   const g = ave && gravacoes(ave).find((x) => x.chave === chave);
   if (!g) return;
+  if (!g.src) {
+    // pio sintético ainda sendo gerado (só acontece nos primeiros instantes)
+    toast('Preparando o pio…', 1200);
+    prepararPio(aveId).then((r) => { if (r) tocar(aveId, chave, opcoes); });
+    return;
+  }
   clearTimeout(timerIntervalo);
   const url = new URL(g.src, location.href).href;
   if (audio.src !== url) audio.src = g.src;
@@ -240,7 +340,9 @@ function tocar(aveId, chave) {
   try { audio.currentTime = 0; } catch { /* ainda sem metadados */ }
   estado.atual = { ave: aveId, chave };
   estado.sessao = 'tocando';
-  estado.fimEm = Number(estado.parar) > 0 ? Date.now() + Number(estado.parar) * 60000 : 0;
+  if (!opcoes.manterTimer || !estado.fimEm) {
+    estado.fimEm = Number(estado.parar) > 0 ? Date.now() + Number(estado.parar) * 60000 : 0;
+  }
   const p = audio.play();
   if (p && p.catch) p.catch((err) => {
     if (err && err.name === 'AbortError') return;
@@ -325,7 +427,7 @@ function metadadosMidia(ave, g) {
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: ave.nome,
-      artist: g.meu ? 'Meu pio' : `Pios · gravação ${g.rotulo}`,
+      artist: g.sintetico ? 'Pio sintético' : g.meu ? 'Meu pio' : `Pios · gravação ${g.rotulo}`,
       artwork: ave.foto
         ? [{ src: ave.foto.src, sizes: '360x360', type: 'image/jpeg' }]
         : [{ src: 'icones/icone-512.png', sizes: '512x512', type: 'image/png' }],
@@ -601,4 +703,4 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 /* ---------- início ---------- */
 sincronizarControles();
 render();
-carregarMeus().then(render);
+carregarMeus().then(render).then(prepararTodosPios);

@@ -216,6 +216,27 @@ h1 { margin: 0; font-size: 26px; line-height: 1.1; letter-spacing: -.01em; }
   background: rgba(0, 0, 0, .12);
   font-size: 11px; line-height: 1;
 }
+.var.sint { font-weight: 600; }
+.ajustes {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--bg);
+}
+.chamado { margin: 0 0 8px; font-size: 14px; }
+.aj-linha {
+  display: grid;
+  grid-template-columns: 52px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 14px;
+}
+.aj-linha span { color: var(--muted); }
+.aj-linha input[type="range"] { width: 100%; accent-color: var(--accent); }
+.aj-linha output { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.aj-padrao { margin-top: 6px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 13px; text-decoration: underline; }
+
 .remover-ave { margin-top: 10px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 13px; text-decoration: underline; }
 
 .vazio { text-align: center; color: var(--muted); }
