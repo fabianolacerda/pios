@@ -53,7 +53,8 @@ async function parcial(req, resp) {
     status: 206,
     statusText: 'Partial Content',
     headers: {
-      'Content-Type': resp.headers.get('Content-Type') || 'audio/mpeg',
+      // O Pages manda "audio/mp3" (fora do padrão); o Safari prefere "audio/mpeg".
+      'Content-Type': /\.mp3$/i.test(new URL(req.url).pathname) ? 'audio/mpeg' : (resp.headers.get('Content-Type') || 'application/octet-stream'),
       'Content-Range': `bytes ${ini}-${fim}/${total}`,
       'Content-Length': String(fim - ini + 1),
       'Accept-Ranges': 'bytes',
