@@ -5,7 +5,7 @@ self.AVES = [
   "nome": "Uru",
   "apelidos": "uru-capoeira",
   "cientifico": "Odontophorus capueira",
-  "nota": "Coro rítmico, quase sempre em casal, no amanhecer e no fim da tarde.",
+  "nota": "Chamado: pares de notas “u-ru” em série, num ritmo constante.",
   "foto": {
    "src": "fotos/uru.jpg",
    "autor": "guyincognito",
@@ -13,6 +13,26 @@ self.AVES = [
    "url": "https://www.inaturalist.org/photos/27642999"
   },
   "sons": [
+   {
+    "src": "sons/uru-pio-1.mp3",
+    "dur": 45.2,
+    "autor": "PCP NETTO",
+    "licenca": "uso autorizado pelo autor",
+    "obs": "https://www.youtube.com/@pcpnetto",
+    "fonte": "YouTube",
+    "local": "",
+    "rotulo": "pio"
+   },
+   {
+    "src": "sons/uru-pio-2.mp3",
+    "dur": 9.6,
+    "autor": "PCP NETTO",
+    "licenca": "uso autorizado pelo autor",
+    "obs": "https://www.youtube.com/@pcpnetto",
+    "fonte": "YouTube",
+    "local": "",
+    "rotulo": "pio curto"
+   },
    {
     "src": "sons/uru-1.mp3",
     "dur": 10.0,
