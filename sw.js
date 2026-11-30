@@ -1,5 +1,5 @@
 /* Service worker do Pios: guarda o app e todos os sons no aparelho para funcionar sem internet. */
-const VERSAO = 'pios-v1';
+const VERSAO = 'pios-v2';
 
 importScripts('aves.js');
 
@@ -69,8 +69,11 @@ self.addEventListener('fetch', (e) => {
 
   e.respondWith((async () => {
     const cache = await caches.open(VERSAO);
-    let resp = await cache.match(req, { ignoreSearch: true });
-    if (!resp && req.mode === 'navigate') resp = await cache.match('index.html');
+    // ignoreVary: o GitHub Pages responde com "Vary: Accept-Encoding", e o pedido de áudio
+    // do navegador usa outro Accept-Encoding que o da pré-carga; sem isso o áudio não sai do cache.
+    const opcoes = { ignoreSearch: true, ignoreVary: true };
+    let resp = await cache.match(req, opcoes);
+    if (!resp && req.mode === 'navigate') resp = await cache.match('index.html', opcoes);
     if (resp) return req.headers.has('range') ? parcial(req, resp) : resp;
     try {
       return await fetch(req);
