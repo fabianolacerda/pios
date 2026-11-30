@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pios</title>
+  <meta name="description" content="Cantos e chamados de aves do mato: uru, inhambu, jacu, macuco e outras. Funciona sem internet.">
+  <meta name="theme-color" content="#1d3a2a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pios">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
+  <link rel="icon" href="icones/favicon-64.png" type="image/png" sizes="64x64">
+  <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-linha">
+      <img src="icones/icone.svg" alt="" class="logo" width="40" height="40">
+      <div class="topo-titulo">
+        <h1>Pios</h1>
+        <p class="sub">Cantos e chamados de aves do mato</p>
+      </div>
+      <button id="btn-menu" class="icone-btn" aria-label="Mais opções" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+      </button>
+    </div>
+    <input id="busca" class="busca" type="search" placeholder="Buscar ave (ex.: lambu, jacu)" autocomplete="off" enterkeyhint="search" aria-label="Buscar ave">
+    <p id="status-offline" class="status" aria-live="polite"></p>
+  </header>
+
+  <div id="aviso-instalar" class="aviso" hidden>
+    <p><strong>Instale no iPhone:</strong> toque em <span class="ico-compartilhar" aria-label="Compartilhar">⬆︎</span> Compartilhar e depois em <em>Adicionar à Tela de Início</em>. Assim o app funciona sem internet.</p>
+    <button id="btn-instalar" class="btn" hidden>Instalar</button>
+    <button id="fechar-aviso" class="icone-btn pequeno" aria-label="Fechar aviso">✕</button>
+  </div>
+
+  <main id="lista" class="lista"></main>
+  <p id="vazio" class="vazio" hidden>Nenhuma ave encontrada.</p>
+
+  <section id="player" class="player" aria-label="Player">
+    <div class="player-topo">
+      <img id="p-foto" class="p-foto" src="icones/icone.svg" alt="" width="44" height="44">
+      <div class="player-info">
+        <div class="player-titulo"><strong id="p-nome">Escolha uma ave</strong><span id="p-var"></span></div>
+        <div class="barra" aria-hidden="true"><div id="p-barra"></div></div>
+        <div class="player-tempo"><span id="p-tempo">0:00</span><span id="p-extra"></span></div>
+      </div>
+    </div>
+    <div class="player-ctrl">
+      <button id="p-play" class="play grande" aria-label="Tocar" disabled>
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+      </button>
+      <button id="p-repetir" class="toggle" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg>
+        Repetir
+      </button>
+      <label class="sel"><span>Pausa</span>
+        <select id="p-pausa" aria-label="Pausa entre repetições">
+          <option value="0">sem pausa</option>
+          <option value="3">3 s</option>
+          <option value="5">5 s</option>
+          <option value="10">10 s</option>
+          <option value="20">20 s</option>
+          <option value="30">30 s</option>
+          <option value="60">1 min</option>
+        </select>
+      </label>
+      <label class="sel"><span>Parar</span>
+        <select id="p-parar" aria-label="Parar depois de">
+          <option value="0">nunca</option>
+          <option value="1">1 min</option>
+          <option value="2">2 min</option>
+          <option value="5">5 min</option>
+          <option value="10">10 min</option>
+          <option value="15">15 min</option>
+          <option value="30">30 min</option>
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="dlg-menu" class="dlg">
+    <h2>Opções</h2>
+    <button class="linha" id="m-nova-ave">
+      <span>Adicionar outra ave</span><small>com um pio gravado por você</small>
+    </button>
+    <label class="linha chave">
+      <span>Manter a tela acesa</span><small>enquanto estiver tocando</small>
+      <input type="checkbox" id="m-tela" role="switch">
+    </label>
+    <button class="linha" id="m-creditos">
+      <span>Créditos e sobre</span><small>de onde vêm as gravações</small>
+    </button>
+    <form method="dialog"><button class="btn largo">Fechar</button></form>
+  </dialog>
+
+  <dialog id="dlg-nova-ave" class="dlg">
+    <form id="f-nova-ave" method="dialog">
+      <h2>Nova ave</h2>
+      <label class="campo">Nome
+        <input id="f-nome" name="nome" required maxlength="40" placeholder="ex.: Jacutinga" autocomplete="off">
+      </label>
+      <label class="campo">Arquivo de áudio
+        <input id="f-arquivo" name="arquivo" type="file" accept="audio/*" required>
+      </label>
+      <p class="dica">No iPhone, salve antes o áudio no app Arquivos (ex.: um Memorando de Voz → Compartilhar → Salvar em Arquivos).</p>
+      <div class="botoes">
+        <button value="cancelar" formnovalidate class="btn sec">Cancelar</button>
+        <button value="salvar" class="btn">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-creditos" class="dlg">
+    <h2>Créditos e sobre</h2>
+    <p>As gravações são de observadores de aves no <a href="https://www.inaturalist.org" target="_blank" rel="noopener">iNaturalist</a>, publicadas com licenças Creative Commons. Aqui estão recortadas e com o volume ajustado.</p>
+    <p>Use o playback com moderação: tocar por muito tempo estressa as aves, principalmente na época de reprodução. A caça dessas espécies é proibida (Lei 9.605/98).</p>
+    <div id="lista-creditos" class="creditos"></div>
+    <form method="dialog"><button class="btn largo">Fechar</button></form>
+  </dialog>
+
+  <input type="file" id="arquivo" accept="audio/*" hidden>
+  <audio id="audio" preload="none" playsinline></audio>
+
+  <script src="aves.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
