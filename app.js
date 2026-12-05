@@ -86,6 +86,7 @@ const estado = {
   parar: prefs.get('parar', 0),
   telaAcesa: prefs.get('telaAcesa', true),
   escolha: prefs.get('escolha', {}),   // aveId -> chave da gravação
+  sexos: prefs.get('sexos', {}),       // "aveId|src" ou "aveId|u<id>" -> macho | femea | casal | '' (marcação do usuário)
   atual: null,                         // {ave, chave}
   sessao: 'parado',                    // parado | tocando | intervalo | pausado
   proximoEm: 0,
@@ -104,11 +105,30 @@ function acharAve(id) { return todasAves().find((a) => a.id === id); }
 const nomeGravacao = (g) => (/^\d+$/.test(g.rotulo) ? `gravação ${g.rotulo}` : g.rotulo);
 
 function gravacoes(ave) {
-  const lista = (ave.sons || []).map((s, i) => ({ chave: 'b' + i, src: s.src, rotulo: s.rotulo || `${i + 1}`, dur: s.dur, meu: false }));
+  const lista = (ave.sons || []).map((s, i) => ({
+    chave: 'b' + i, src: s.src, rotulo: s.rotulo || `${i + 1}`, dur: s.dur, meu: false,
+    chaveSexo: `${ave.id}|${s.src}`, sexoBase: s.sexo || '',
+  }));
   for (const p of meusPios.filter((p) => p.ave === ave.id)) {
-    lista.push({ chave: 'u' + p.id, src: p.url, rotulo: p.nome, dur: null, meu: true, id: p.id });
+    lista.push({ chave: 'u' + p.id, src: p.url, rotulo: p.nome, dur: null, meu: true, id: p.id, chaveSexo: `${ave.id}|u${p.id}`, sexoBase: '' });
   }
   return lista;
+}
+
+/* ---------- macho / fêmea ---------- */
+const SEXOS = {
+  macho: { sim: '♂', nome: 'macho' },
+  femea: { sim: '♀', nome: 'fêmea' },
+  casal: { sim: '♂♀', nome: 'casal' },
+};
+// A marcação feita no aparelho vale mais que a do app (inclusive para desmarcar).
+const sexoDe = (g) => (g.chaveSexo in estado.sexos ? estado.sexos[g.chaveSexo] : g.sexoBase) || '';
+const comSexo = (g, texto) => (SEXOS[sexoDe(g)] ? `${SEXOS[sexoDe(g)].sim} ${texto}` : texto);
+
+function marcarSexo(g, sexo) {
+  estado.sexos[g.chaveSexo] = sexoDe(g) === sexo ? '' : sexo;
+  prefs.set('sexos', estado.sexos);
+  render();
 }
 
 function escolhaDe(ave) {
@@ -141,12 +161,14 @@ function cartao(ave) {
 
   const variantes = el('div', { class: 'variantes', role: 'group', 'aria-label': `Gravações de ${ave.nome}` });
   for (const g of gs) {
+    const sx = sexoDe(g);
     const chip = el('button', {
-      class: 'var' + (g.meu ? ' meu' : ''),
+      class: 'var' + (g.meu ? ' meu' : '') + (sx ? ` sx-${sx}` : ''),
       'aria-pressed': String(sel && sel.chave === g.chave),
-      'aria-label': g.meu ? `Meu pio ${g.rotulo}` : `Gravação ${g.rotulo}${g.dur ? `, ${Math.round(g.dur)} segundos` : ''}`,
+      'aria-label': (g.meu ? `Meu pio ${g.rotulo}` : `Gravação ${g.rotulo}${g.dur ? `, ${Math.round(g.dur)} segundos` : ''}`) +
+        (sx ? `, ${SEXOS[sx].nome}` : ''),
       onclick: () => escolherETocar(ave.id, g.chave),
-    }, g.meu ? `★ ${g.rotulo}` : `${g.rotulo} · ${Math.round(g.dur)}s`);
+    }, comSexo(g, g.meu ? `★ ${g.rotulo}` : `${g.rotulo} · ${Math.round(g.dur)}s`));
     if (g.meu) {
       chip.append(el('span', {
         class: 'x', role: 'button', 'aria-label': 'Remover este pio', tabindex: '0',
@@ -170,6 +192,13 @@ function cartao(ave) {
     ave.cientifico ? el('p', { class: 'cient' }, ave.cientifico) : null,
     ave.nota ? el('p', { class: 'nota' }, ave.nota) : null,
     variantes,
+    sel ? el('div', { class: 'sexo', role: 'group', 'aria-label': 'Este pio é de' },
+      el('span', {}, 'Este pio é de:'),
+      ...Object.entries(SEXOS).map(([k, s]) => el('button', {
+        class: `sx sx-${k}`, 'aria-pressed': String(sexoDe(sel) === k),
+        onclick: () => marcarSexo(sel, k),
+      }, `${s.sim} ${s.nome}`)),
+    ) : null,
     !ave.base ? el('button', { class: 'remover-ave', onclick: () => removerAve(ave.id) }, 'Remover esta ave') : null,
   );
 
@@ -198,7 +227,9 @@ function atualizarPlayer() {
   $('#p-nome').textContent = ave ? ave.nome : 'Escolha uma ave';
   const pf = $('#p-foto');
   if (pf.getAttribute('src') !== fotoDe(ave)) pf.setAttribute('src', fotoDe(ave));
-  $('#p-var').textContent = g ? (g.meu ? `★ ${g.rotulo}` : nomeGravacao(g)) : '';
+  $('#p-var').textContent = g
+    ? (g.meu ? `★ ${g.rotulo}` : nomeGravacao(g)) + (SEXOS[sexoDe(g)] ? ` · ${SEXOS[sexoDe(g)].sim} ${SEXOS[sexoDe(g)].nome}` : '')
+    : '';
 
   const dur = audio.duration;
   const pos = audio.currentTime || 0;
@@ -328,7 +359,7 @@ function metadadosMidia(ave, g) {
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: ave.nome,
-      artist: g.meu ? 'Meu pio' : `Pios · ${nomeGravacao(g)}`,
+      artist: (g.meu ? 'Meu pio' : `Pios · ${nomeGravacao(g)}`) + (SEXOS[sexoDe(g)] ? ` · ${SEXOS[sexoDe(g)].nome}` : ''),
       artwork: ave.foto
         ? [{ src: ave.foto.src, sizes: '360x360', type: 'image/jpeg' }]
         : [{ src: 'icones/icone-512.png', sizes: '512x512', type: 'image/png' }],
@@ -432,7 +463,7 @@ async function salvarPio(aveId, arquivo) {
     estado.escolha[aveId] = 'u' + id;
     prefs.set('escolha', estado.escolha);
     render();
-    toast('Pio salvo no aparelho.');
+    toast('Pio salvo no aparelho. Marque se é de macho ou fêmea.', 3500);
     return true;
   } catch (e) {
     toast('Não consegui salvar o áudio neste aparelho.');
@@ -447,6 +478,7 @@ async function removerPio(id) {
   await DB.apagar('audios', id).catch(() => {});
   if (p) URL.revokeObjectURL(p.url);
   meusPios = meusPios.filter((x) => x.id !== id);
+  if (p) { delete estado.sexos[`${p.ave}|u${id}`]; prefs.set('sexos', estado.sexos); }
   render();
 }
 
